@@ -1,0 +1,26 @@
+{
+  "name": "天津自然博物馆 · 寻宝探索地图",
+  "short_name": "天自博寻宝",
+  "description": "面向 7 岁儿童的天津自然博物馆 1F–3F「家园」基本陈列手绘寻宝地图 H5，支持离线缓存、语音播报与通关证书。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6EE",
+  "theme_color": "#2D5A3D",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

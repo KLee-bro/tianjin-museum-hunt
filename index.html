@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2D5A3D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="天自博寻宝" />
+  <meta name="description" content="天津自然博物馆 1F–3F「家园」基本陈列儿童手绘寻宝地图，支持离线缓存与语音播报。" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>天津自然博物馆 · 寻宝探索地图</title>
+</head>
+<body>
+  <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="top-header">
+      <div class="brand-row">
+        <div class="brand-info">
+          <div class="brand-badge">🌿 1F–3F 基本陈列「家园」</div>
+          <h1 class="app-title">天津自然博物馆 · 寻宝地图</h1>
+        </div>
+        <button id="installBtn" class="install-btn" type="button" title="添加到桌面离线使用">
+          <span aria-hidden="true">📲</span>
+          <span id="installBtnText">装到桌面</span>
+        </button>
+      </div>
+
+      <div class="status-row">
+        <div id="offlineBadge" class="offline-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="offlineText">正在准备离线缓存…</span>
+        </div>
+        <span class="age-pill">7岁小侦探版</span>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-meta">
+          <div class="progress-text">
+            已收集印章 <strong id="collectedCount">0</strong> / <span id="totalCount">11</span>
+          </div>
+          <button id="certOpenBtn" class="cert-btn" type="button">
+            🏆 探险证书
+          </button>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0" id="progressTrack">
+          <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="nextTipBar" class="next-tip-bar">
+          👉 下一站推荐：<strong id="nextSpotName">加载中…</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- 楼层切换 Tab -->
+    <nav class="floor-tabs" aria-label="楼层选择" id="floorTabs"></nav>
+
+    <!-- 当前楼层主地图区 -->
+    <main class="main-content">
+      <section class="map-card" aria-label="手绘探索地图">
+        <div class="map-card-header">
+          <div>
+            <h2 id="floorTitle" class="floor-title">1F · 家园·探索</h2>
+            <p id="floorSubtitle" class="floor-subtitle">大厅启程，遇见巨型恐龙与活体蝴蝶</p>
+          </div>
+          <span id="floorProgressTag" class="floor-tag">0 / 2</span>
+        </div>
+
+        <div class="svg-map-wrap">
+          <svg id="floorMapSvg" class="floor-map-svg" viewBox="0 0 360 440" role="img" aria-label="楼层手绘藏宝图"></svg>
+        </div>
+
+        <div class="map-legend">
+          <span><i class="legend-dot is-current"></i>推荐下一站</span>
+          <span><i class="legend-dot is-todo"></i>待寻宝</span>
+          <span><i class="legend-dot is-done"></i>已盖章</span>
+        </div>
+      </section>
+
+      <!-- 当前楼层点位快捷卡片列表 -->
+      <section class="spot-list-section" aria-label="本层寻宝清单">
+        <div class="section-heading">
+          <h3>本层寻宝清单</h3>
+          <span class="section-hint">点击地图印章或下方卡片出发</span>
+        </div>
+        <div id="spotList" class="spot-list"></div>
+      </section>
+
+      <!-- 参观小贴士 -->
+      <footer class="footer-note">
+        <p>💡 小提示：建议先看展柜里的真标本和介绍牌，再答题盖章哦！</p>
+        <p class="footer-sub">本页面纯本地运行，首次打开后自动缓存，馆内弱网或断网也能玩。</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 寻宝关卡弹窗 -->
+  <div id="spotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalSpotTitle" hidden>
+    <div class="modal-sheet">
+      <div class="modal-grabber" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span id="modalSpotBadge" class="modal-spot-badge">1F · 第 1 关</span>
+          <h2 id="modalSpotTitle" class="modal-title">关卡标题</h2>
+          <p id="modalSpotZone" class="modal-zone">展区位置</p>
+        </div>
+        <button id="spotModalClose" class="icon-close-btn" type="button" aria-label="关闭弹窗">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 语音播报与阶段指示 -->
+        <div class="voice-bar">
+          <button id="speakBtn" class="speak-btn" type="button">
+            <span id="speakIcon" aria-hidden="true">🔊</span>
+            <span id="speakText">听语音提示</span>
+          </button>
+          <span id="modalStatusPill" class="modal-status-pill">寻宝中</span>
+        </div>
+
+        <!-- 三层渐进式提示 -->
+        <div class="clues-panel">
+          <div class="panel-label">🔍 侦探线索（一层一层看更有趣）</div>
+          <div id="cluesContainer" class="clues-container"></div>
+          <div id="clueActions" class="clue-actions"></div>
+        </div>
+
+        <!-- 现场观察答题区 -->
+        <div id="quizPanel" class="quiz-panel">
+          <div class="panel-label">👀 现场观察小考验</div>
+          <p id="quizQuestion" class="quiz-question"></p>
+          <div id="quizOptions" class="quiz-options"></div>
+          <div id="quizFeedback" class="quiz-feedback" aria-live="polite" hidden></div>
+        </div>
+
+        <!-- 通关盖章与科普彩蛋 -->
+        <div id="successPanel" class="success-panel" hidden>
+          <div class="stamp-celebration">
+            <div id="bigStamp" class="big-stamp">
+              <span id="bigStampEmoji" class="big-stamp-emoji">🦕</span>
+              <span class="big-stamp-label">已通关</span>
+            </div>
+            <div class="celebration-copy">
+              <div class="celebration-title">太棒啦！找到宝藏！</div>
+              <div id="celebrationSub" class="celebration-sub">成功盖上专属印章</div>
+            </div>
+          </div>
+          <div class="fact-box">
+            <div class="fact-title">✨ 小侦探科普彩蛋</div>
+            <p id="factText" class="fact-text"></p>
+          </div>
+          <div class="success-actions">
+            <button id="readFactBtn" class="secondary-btn" type="button">🔊 听科普彩蛋</button>
+            <button id="nextSpotBtn" class="primary-btn" type="button">前往下一关 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通关证书弹窗 -->
+  <div id="certModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="certModalTitle" hidden>
+    <div class="modal-sheet modal-sheet-cert">
+      <div class="modal-grabber" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-spot-badge is-gold">🏆 探险荣誉墙</span>
+          <h2 id="certModalTitle" class="modal-title">自然小侦探通关证书</h2>
+          <p class="modal-zone">输入小侦探昵称，保存专属纪念证书图片</p>
+        </div>
+        <button id="certModalClose" class="icon-close-btn" type="button" aria-label="关闭弹窗">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="nickname-row">
+          <label for="nicknameInput" class="nickname-label">小侦探名字</label>
+          <input id="nicknameInput" class="nickname-input" type="text" maxlength="12" placeholder="小小自然探险家" />
+        </div>
+
+        <div class="cert-preview-wrap">
+          <canvas id="certCanvas" width="720" height="1020" class="cert-canvas" aria-label="探险证书预览"></canvas>
+        </div>
+
+        <div class="cert-actions">
+          <button id="downloadCertBtn" class="primary-btn" type="button">📥 保存证书图片（PNG）</button>
+          <button id="resetProgressBtn" class="danger-link-btn" type="button">重置全部印章进度（重新开始）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chrome 离线安装指引弹窗 -->
+  <div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" hidden>
+    <div class="modal-sheet modal-sheet-compact">
+      <div class="modal-grabber" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-spot-badge">📲 独立离线入口</span>
+          <h2 id="installModalTitle" class="modal-title">把寻宝地图装到桌面</h2>
+        </div>
+        <button id="installModalClose" class="icon-close-btn" type="button" aria-label="关闭弹窗">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="installGuideBody" class="install-guide-body"></div>
+        <button id="installModalDoneBtn" class="primary-btn full-width-btn" type="button">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
