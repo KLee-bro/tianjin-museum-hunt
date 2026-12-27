@@ -19,6 +19,10 @@
   let audioCtx = null;
   let toastTimer = null;
   let isSpeaking = false;
+  let activeAudio = null;
+  let audioQueue = [];
+  let playSessionId = 0;
+  let currentSpeakMode = "hint";
 
   const $ = (id) => document.getElementById(id);
 
@@ -179,8 +183,35 @@
     }
   }
 
-  /* ===== 语音播报（Web Speech API） ===== */
+  /* ===== 语音播报（MiMo-TTS 离线音频队列优先，Web Speech API 兜底） ===== */
+  function updateSpeakButtons(playing, mode = "hint") {
+    if (els.speakBtn) {
+      els.speakBtn.classList.toggle("is-speaking", playing);
+      els.speakIcon.textContent = playing ? "⏹" : "🔊";
+      els.speakText.textContent = playing
+        ? (mode === "fact" ? "停止科普朗读" : "停止朗读")
+        : "听语音提示";
+    }
+    if (els.readFactBtn) {
+      els.readFactBtn.classList.toggle("is-speaking", playing && mode === "fact");
+      els.readFactBtn.textContent = playing && mode === "fact" ? "⏹ 停止朗读" : "🔊 听科普彩蛋";
+    }
+  }
+
   function stopSpeaking() {
+    playSessionId += 1;
+    audioQueue = [];
+    if (activeAudio) {
+      try {
+        activeAudio.onended = null;
+        activeAudio.onerror = null;
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      activeAudio = null;
+    }
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
@@ -189,23 +220,17 @@
       }
     }
     isSpeaking = false;
-    if (els.speakBtn) {
-      els.speakBtn.classList.remove("is-speaking");
-      els.speakIcon.textContent = "🔊";
-      els.speakText.textContent = "听语音提示";
-    }
+    currentSpeakMode = "hint";
+    updateSpeakButtons(false, "hint");
   }
 
-  function speakText(text, btnMode = "hint") {
+  function speakWithWebSpeech(text, btnMode = "hint", sessionId = playSessionId) {
+    if (sessionId !== playSessionId) return;
     if (!("speechSynthesis" in window)) {
+      stopSpeaking();
       showToast("当前浏览器不支持语音朗读，请试试用 Chrome 打开");
       return;
     }
-    if (isSpeaking) {
-      stopSpeaking();
-      return;
-    }
-    stopSpeaking();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "zh-CN";
     utter.rate = 0.95;
@@ -216,20 +241,80 @@
     if (zhVoice) utter.voice = zhVoice;
 
     utter.onstart = () => {
+      if (sessionId !== playSessionId) return;
       isSpeaking = true;
-      els.speakBtn.classList.add("is-speaking");
-      els.speakIcon.textContent = "⏹";
-      els.speakText.textContent = btnMode === "fact" ? "停止科普朗读" : "停止朗读";
+      currentSpeakMode = btnMode;
+      updateSpeakButtons(true, btnMode);
     };
-    utter.onend = () => stopSpeaking();
-    utter.onerror = () => stopSpeaking();
+    utter.onend = () => {
+      if (sessionId === playSessionId) stopSpeaking();
+    };
+    utter.onerror = () => {
+      if (sessionId === playSessionId) stopSpeaking();
+    };
 
     try {
       window.speechSynthesis.speak(utter);
     } catch {
-      stopSpeaking();
-      showToast("语音播报暂时不可用，请再点一次试试");
+      if (sessionId === playSessionId) {
+        stopSpeaking();
+        showToast("语音播报暂时不可用，请再点一次试试");
+      }
     }
+  }
+
+  function playAudioQueue(urls, fallbackText, btnMode = "hint") {
+    if (isSpeaking && currentSpeakMode === btnMode) {
+      stopSpeaking();
+      return;
+    }
+    stopSpeaking();
+    const sessionId = playSessionId;
+    if (!Array.isArray(urls) || urls.length === 0) {
+      speakWithWebSpeech(fallbackText, btnMode, sessionId);
+      return;
+    }
+
+    audioQueue = urls.slice();
+    isSpeaking = true;
+    currentSpeakMode = btnMode;
+    updateSpeakButtons(true, btnMode);
+
+    const playNext = () => {
+      if (sessionId !== playSessionId) return;
+      if (audioQueue.length === 0) {
+        stopSpeaking();
+        return;
+      }
+      const nextUrl = audioQueue.shift();
+      const audio = new Audio(nextUrl);
+      activeAudio = audio;
+      audio.preload = "auto";
+
+      audio.onended = () => {
+        if (sessionId !== playSessionId) return;
+        activeAudio = null;
+        playNext();
+      };
+      audio.onerror = () => {
+        if (sessionId !== playSessionId) return;
+        activeAudio = null;
+        audioQueue = [];
+        speakWithWebSpeech(fallbackText, btnMode, sessionId);
+      };
+
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (sessionId !== playSessionId) return;
+          activeAudio = null;
+          audioQueue = [];
+          speakWithWebSpeech(fallbackText, btnMode, sessionId);
+        });
+      }
+    };
+
+    playNext();
   }
 
   /* ===== 纸屑庆祝动画 ===== */
@@ -979,12 +1064,17 @@
       const spot = SPOTS.find((s) => s.id === activeSpotId);
       if (!spot) return;
       if (isCompleted(spot.id)) {
-        speakText(`${spot.title}。科普彩蛋：${spot.funFact}`, "fact");
+        playAudioQueue([`./audio/${spot.id}-fact.mp3`], `科普彩蛋：${spot.funFact}`, "fact");
         return;
       }
       const level = getClueLevel(spot.id);
+      const urls = [];
+      for (let i = 1; i <= level; i++) {
+        urls.push(`./audio/${spot.id}-h${i}.mp3`);
+      }
+      urls.push(`./audio/${spot.id}-q.mp3`);
       const cluesPart = spot.hints.slice(0, level).map((h, i) => `第${i + 1}条线索：${h}`).join("。");
-      speakText(`${cluesPart}。问题：${spot.question}`, "hint");
+      playAudioQueue(urls, `${cluesPart}。问题：${spot.question}`, "hint");
     });
 
     els.quizForm.addEventListener("submit", handleAnswerSubmit);
@@ -995,7 +1085,7 @@
     els.readFactBtn.addEventListener("click", () => {
       const spot = SPOTS.find((s) => s.id === activeSpotId);
       if (!spot) return;
-      speakText(`科普彩蛋：${spot.funFact}`, "fact");
+      playAudioQueue([`./audio/${spot.id}-fact.mp3`], `科普彩蛋：${spot.funFact}`, "fact");
     });
 
     els.nextSpotBtn.addEventListener("click", () => {

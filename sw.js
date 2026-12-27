@@ -1,4 +1,16 @@
-const CACHE_NAME = "tj-museum-hunt-v2";
+const CACHE_NAME = "tj-museum-hunt-v3";
+const SPOT_IDS = [
+  "1F-1", "1F-2",
+  "2F-1", "2F-2", "2F-3", "2F-4", "2F-5",
+  "3F-1", "3F-2", "3F-3", "3F-4"
+];
+const AUDIO_ASSETS = SPOT_IDS.flatMap((id) => [
+  `./audio/${id}-h1.mp3`,
+  `./audio/${id}-h2.mp3`,
+  `./audio/${id}-h3.mp3`,
+  `./audio/${id}-q.mp3`,
+  `./audio/${id}-fact.mp3`
+]);
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +19,8 @@ const PRECACHE_ASSETS = [
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  ...AUDIO_ASSETS
 ];
 
 self.addEventListener("install", (event) => {

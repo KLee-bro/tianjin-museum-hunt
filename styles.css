@@ -1026,6 +1026,12 @@ input {
   border: 1.5px solid #bfd3c4;
 }
 
+.secondary-btn.is-speaking {
+  background: var(--stamp-soft);
+  color: var(--stamp-red);
+  border-color: var(--stamp-red);
+}
+
 .full-width-btn {
   width: 100%;
 }
