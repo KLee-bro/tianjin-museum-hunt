@@ -133,7 +133,11 @@
         <div id="quizPanel" class="quiz-panel">
           <div class="panel-label">👀 现场观察小考验</div>
           <p id="quizQuestion" class="quiz-question"></p>
-          <div id="quizOptions" class="quiz-options"></div>
+          <form id="quizForm" class="quiz-form" autocomplete="off">
+            <input id="quizInput" class="quiz-input" type="text" enterkeyhint="done" maxlength="32" placeholder="在这里填写你的发现…" aria-label="输入你的答案" />
+            <button id="quizSubmitBtn" class="primary-btn full-width-btn quiz-submit-btn" type="submit">提交答案盖章</button>
+          </form>
+          <p class="quiz-input-tip">💡 支持汉字、数字、拼音，也可以用平板键盘的语音输入哦！</p>
           <div id="quizFeedback" class="quiz-feedback" aria-live="polite" hidden></div>
         </div>
 

@@ -4,7 +4,6 @@
   const STORAGE_KEY = "tj_museum_hunt_state_v1";
   const FLOORS = window.MUSEUM_FLOORS || [];
   const SPOTS = window.TREASURE_SPOTS || [];
-  const OPTION_LETTERS = ["A", "B", "C", "D"];
 
   const defaultState = () => ({
     currentFloor: "1F",
@@ -58,7 +57,9 @@
     clueActions: $("clueActions"),
     quizPanel: $("quizPanel"),
     quizQuestion: $("quizQuestion"),
-    quizOptions: $("quizOptions"),
+    quizForm: $("quizForm"),
+    quizInput: $("quizInput"),
+    quizSubmitBtn: $("quizSubmitBtn"),
     quizFeedback: $("quizFeedback"),
     successPanel: $("successPanel"),
     bigStampEmoji: $("bigStampEmoji"),
@@ -595,7 +596,7 @@
       els.quizPanel.hidden = true;
       els.successPanel.hidden = false;
       els.bigStampEmoji.textContent = spot.emoji;
-      els.celebrationSub.textContent = `已收集「${spot.stampName}」（${state.completedIds.length}/${SPOTS.length}）`;
+      els.celebrationSub.textContent = `答案：${spot.answerDisplay || spot.shortLabel} · 已收集「${spot.stampName}」（${state.completedIds.length}/${SPOTS.length}）`;
       els.factText.textContent = spot.funFact;
       const nextSpot = getNextRecommendedSpot();
       els.nextSpotBtn.textContent = nextSpot ? `前往下一关（${nextSpot.floor}）→` : "🏆 查看我的通关证书";
@@ -603,23 +604,53 @@
       els.quizPanel.hidden = false;
       els.successPanel.hidden = true;
       els.quizQuestion.textContent = spot.question;
-      els.quizOptions.innerHTML = "";
-
-      spot.options.forEach((optText, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "quiz-option-btn";
-        btn.innerHTML = `<span class="option-letter">${OPTION_LETTERS[idx] || idx + 1}</span><span>${escapeHtml(optText)}</span>`;
-        btn.addEventListener("click", () => handleAnswer(spot, idx, btn));
-        els.quizOptions.appendChild(btn);
-      });
+      els.quizInput.value = "";
+      els.quizInput.placeholder = spot.placeholder || "在这里填写你的发现（支持汉字或拼音）";
+      els.quizInput.classList.remove("is-wrong");
     }
   }
 
-  function handleAnswer(spot, idx, btnEl) {
-    if (isCompleted(spot.id)) return;
-    if (idx === spot.correctIndex) {
-      btnEl.classList.add("is-correct");
+  function normalizeAnswer(str) {
+    return String(str || "")
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .toLowerCase()
+      .replace(/[\s，。！？、·"“”'‘’（）().,!?;:：；\-_]/g, "");
+  }
+
+  function isAnswerCorrect(spot, rawInput) {
+    const cleaned = normalizeAnswer(rawInput);
+    if (!cleaned) return false;
+    const accepted = Array.isArray(spot.acceptedAnswers) ? spot.acceptedAnswers : [];
+    const normalizedList = accepted.map(normalizeAnswer).filter(Boolean);
+    if (normalizedList.includes(cleaned)) return true;
+
+    // 语音输入容错：允许包含完整标准答案（仅当标准答案长度 ≥ 2 时启用，避免单字/单数字被长句蒙混过关）
+    const primary = normalizeAnswer(spot.answerDisplay || "");
+    if (primary.length >= 2 && cleaned.includes(primary)) {
+      return true;
+    }
+    return false;
+  }
+
+  function handleAnswerSubmit(event) {
+    if (event) event.preventDefault();
+    const spot = SPOTS.find((s) => s.id === activeSpotId);
+    if (!spot || isCompleted(spot.id)) return;
+
+    const raw = els.quizInput.value;
+    if (!normalizeAnswer(raw)) {
+      els.quizInput.classList.remove("is-wrong");
+      void els.quizInput.offsetWidth;
+      els.quizInput.classList.add("is-wrong");
+      els.quizFeedback.hidden = false;
+      els.quizFeedback.textContent = "先在框里写下你的发现哦！";
+      els.quizInput.focus();
+      return;
+    }
+
+    if (isAnswerCorrect(spot, raw)) {
+      els.quizInput.classList.remove("is-wrong");
+      els.quizInput.blur();
       state.completedIds.push(spot.id);
       const finishedAll = state.completedIds.length === SPOTS.length;
       if (finishedAll && !state.completedAt) {
@@ -636,12 +667,12 @@
         showToast("🎉 恭喜集齐全部 11 枚印章！点「查看我的通关证书」吧", 3600);
       }
     } else {
-      btnEl.classList.remove("is-wrong");
-      void btnEl.offsetWidth;
-      btnEl.classList.add("is-wrong");
+      els.quizInput.classList.remove("is-wrong");
+      void els.quizInput.offsetWidth;
+      els.quizInput.classList.add("is-wrong");
       playSound("wrong");
       els.quizFeedback.hidden = false;
-      els.quizFeedback.textContent = `差一点点！${spot.wrongHint || "再去仔细看看展品和介绍牌，再选一次吧！"}`;
+      els.quizFeedback.textContent = `还差一点点！${spot.wrongHint || "再去仔细看看展品和介绍牌，再填一次吧！"}`;
     }
   }
 
@@ -953,8 +984,12 @@
       }
       const level = getClueLevel(spot.id);
       const cluesPart = spot.hints.slice(0, level).map((h, i) => `第${i + 1}条线索：${h}`).join("。");
-      const optsPart = spot.options.map((o, i) => `${OPTION_LETTERS[i]}，${o}`).join("；");
-      speakText(`${cluesPart}。问题：${spot.question}。选项：${optsPart}。`, "hint");
+      speakText(`${cluesPart}。问题：${spot.question}`, "hint");
+    });
+
+    els.quizForm.addEventListener("submit", handleAnswerSubmit);
+    els.quizInput.addEventListener("input", () => {
+      els.quizInput.classList.remove("is-wrong");
     });
 
     els.readFactBtn.addEventListener("click", () => {

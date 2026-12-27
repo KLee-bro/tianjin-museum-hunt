@@ -1,4 +1,4 @@
-const CACHE_NAME = "tj-museum-hunt-v1";
+const CACHE_NAME = "tj-museum-hunt-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
