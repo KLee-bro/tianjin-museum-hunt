@@ -1,4 +1,4 @@
-const CACHE_NAME = "tj-museum-hunt-v3";
+const CACHE_NAME = "tj-museum-hunt-v4";
 const SPOT_IDS = [
   "1F-1", "1F-2",
   "2F-1", "2F-2", "2F-3", "2F-4", "2F-5",
