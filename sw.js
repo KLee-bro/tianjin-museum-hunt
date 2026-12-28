@@ -1,7 +1,7 @@
-const CACHE_NAME = "tj-museum-hunt-v4";
+const CACHE_NAME = "tj-museum-hunt-v5";
 const SPOT_IDS = [
   "1F-1", "1F-2",
-  "2F-1", "2F-2", "2F-3", "2F-4", "2F-5",
+  "2F-1", "2F-2", "2F-3", "2F-4",
   "3F-1", "3F-2", "3F-3", "3F-4"
 ];
 const AUDIO_ASSETS = SPOT_IDS.flatMap((id) => [

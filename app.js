@@ -371,7 +371,7 @@
     if (next) {
       els.nextTipBar.innerHTML = `👉 下一站推荐：<strong>${next.floor} · ${escapeHtml(next.shortLabel)}</strong>`;
     } else {
-      els.nextTipBar.innerHTML = `🎉 <strong>恭喜通关！</strong> 11 枚印章全部集齐，快去领证书吧！`;
+      els.nextTipBar.innerHTML = `🎉 <strong>恭喜通关！</strong> ${SPOTS.length} 枚印章全部集齐，快去领证书吧！`;
     }
   }
 
@@ -749,7 +749,7 @@
       renderSpotModalContent(spot);
 
       if (finishedAll) {
-        showToast("🎉 恭喜集齐全部 11 枚印章！点「查看我的通关证书」吧", 3600);
+        showToast(`🎉 恭喜集齐全部 ${SPOTS.length} 枚印章！点「查看我的通关证书」吧`, 3600);
       }
     } else {
       els.quizInput.classList.remove("is-wrong");
@@ -864,7 +864,7 @@
       : `已完成 ${doneCount} / ${SPOTS.length} 个寻宝点位，继续加油集齐全部印章！`;
     ctx.fillText(summaryLine, W / 2, 486);
 
-    // 11 枚印章展示墙（4 + 4 + 3 居中）
+    // 10 枚印章展示墙（2 行 × 5 列居中）
     const boxX = 72;
     const boxY = 526;
     const boxW = W - 144;
@@ -877,21 +877,20 @@
     ctx.stroke();
 
     const rows = [
-      SPOTS.slice(0, 4),
-      SPOTS.slice(4, 8),
-      SPOTS.slice(8, 11)
+      SPOTS.slice(0, 5),
+      SPOTS.slice(5, 10)
     ];
     rows.forEach((rowSpots, rIdx) => {
-      const gapX = 132;
+      const gapX = 110;
       const startX = W / 2 - ((rowSpots.length - 1) * gapX) / 2;
-      const cy = boxY + 62 + rIdx * 96;
+      const cy = boxY + 86 + rIdx * 124;
       rowSpots.forEach((sp, cIdx) => {
         const cx = startX + cIdx * gapX;
         const got = isCompleted(sp.id);
 
         ctx.fillStyle = got ? "#FBEAE6" : "#F3ECE0";
         ctx.beginPath();
-        ctx.arc(cx, cy, 29, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 30, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = got ? "#C84B31" : "#D4C6B0";
         ctx.lineWidth = got ? 3 : 2;
@@ -899,13 +898,13 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.font = got ? "26px sans-serif" : "bold 16px sans-serif";
+        ctx.font = got ? "28px sans-serif" : "bold 16px sans-serif";
         ctx.fillStyle = got ? "#3B2F2F" : "#9A8B7D";
         ctx.fillText(got ? sp.emoji : `${sp.floor}`, cx, cy + 1);
 
-        ctx.font = "bold 13px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.font = "bold 12px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
         ctx.fillStyle = got ? "#3B2F2F" : "#9A8B7D";
-        ctx.fillText(sp.shortLabel, cx, cy + 42);
+        ctx.fillText(sp.shortLabel, cx, cy + 46);
       });
     });
 
@@ -1116,7 +1115,7 @@
     els.downloadCertBtn.addEventListener("click", downloadCertificate);
 
     els.resetProgressBtn.addEventListener("click", () => {
-      const ok = window.confirm("确定要清空全部 11 枚印章，重新开始新一轮寻宝吗？");
+      const ok = window.confirm(`确定要清空全部 ${SPOTS.length} 枚印章，重新开始新一轮寻宝吗？`);
       if (!ok) return;
       const keepName = state.nickname;
       state = defaultState();
